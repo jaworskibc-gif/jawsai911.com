@@ -3,6 +3,9 @@ const setupClient = window.supabase.createClient('https://owkqfledeuetwwmlvnmb.s
 const setupParams = new URLSearchParams(location.hash.slice(1));
 let setupToken = setupParams.get('token');
 const expectedEmail = setupParams.get('email') || '';
+let recoveryAccess = setupParams.get('type') === 'recovery' ? setupParams.get('access_token') : null;
+let recoveryRefresh = setupParams.get('type') === 'recovery' ? setupParams.get('refresh_token') : null;
+const tokenType = setupParams.get('type') === 'recovery' ? 'recovery' : 'invite';
 history.replaceState(null,'',location.pathname);
 document.getElementById('accountLabel').textContent=expectedEmail;
 let verifiedUser = null;
@@ -17,10 +20,18 @@ document.getElementById('setupForm').addEventListener('submit', async event => {
  setupBusy=true;document.getElementById('savePassword').disabled=true;
  try {
   if(!verifiedUser){
-   if(!setupToken)throw new Error('Open your private password-setup link. Ask your administrator for a new link if it has expired.');
-   const {data,error}=await setupClient.auth.verifyOtp({token_hash:setupToken,type:'invite'});
-   if(error || !data.user)throw new Error('This setup link is expired or already used. Ask your administrator for a new link.');
-   verifiedUser=data.user; setupToken=null;
+   if(recoveryAccess && recoveryRefresh){
+    const {error}=await setupClient.auth.setSession({access_token:recoveryAccess,refresh_token:recoveryRefresh});
+    if(error)throw new Error('This reset link has expired. Request a new password-reset email.');
+    const {data,error:verifyError}=await setupClient.auth.getUser();
+    if(verifyError || !data.user)throw new Error('Unable to verify this reset link. Request a new email.');
+    verifiedUser=data.user; recoveryAccess=null; recoveryRefresh=null;
+   }else{
+    if(!setupToken)throw new Error('Open your private password-reset or invitation link. Request a new link if it has expired.');
+    const {data,error}=await setupClient.auth.verifyOtp({token_hash:setupToken,type:tokenType});
+    if(error || !data.user)throw new Error('This setup link is expired or already used. Ask your administrator for a new link.');
+    verifiedUser=data.user; setupToken=null;
+   }
   }
   if(expectedEmail && verifiedUser.email.toLowerCase()!==expectedEmail.toLowerCase())throw new Error('This link belongs to a different account.');
   const {error}=await setupClient.auth.updateUser({password});
