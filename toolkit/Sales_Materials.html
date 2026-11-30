@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JAWSAI911 Sales Materials</title>
+<script src="/hub-auth.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#020711;--panel:#091120;--line:rgba(59,130,246,.22);--sky:#38bdf8;--text:#eef2ff;--muted:#a3b3ce;--gold:#d9b872}
+body{min-height:100vh;background:var(--bg);color:var(--text);font-family:"Segoe UI",-apple-system,sans-serif;font-size:14px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line);background:#060e1b}
+.header a,.header button{display:inline-flex;align-items:center;min-height:36px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--text);font:600 12px "Segoe UI",sans-serif;text-decoration:none;cursor:pointer}
+.wrap{max-width:1100px;margin:auto;padding:24px}
+h1{font-size:26px;margin-bottom:6px}.intro{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:18px}
+#status{color:var(--muted);font-size:13px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card.feature{grid-column:1/-1;border-color:#267ab0;background:#0d1d33}
+.tag{font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--sky);font-weight:700}
+.tag .lock{color:var(--gold);margin-left:8px}
+.card h2{font-size:15px}.card p{color:var(--muted);font-size:12.5px;line-height:1.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.btn{min-height:36px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#0c1729;color:var(--text);font:600 12px "Segoe UI",sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:#00c4b4;color:#021018;border-color:#00c4b4}
+.btn:hover{border-color:var(--sky)}
+form.rep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+form.rep label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+form.rep input{min-height:36px;padding:8px 10px;border-radius:6px;border:1px solid var(--line);background:#040c19;color:#fff;font:inherit}
+fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;gap:14px;flex-wrap:wrap}
+legend{font-size:12px;color:var(--muted);font-weight:600;padding:0 4px}
+fieldset label{flex-direction:row!important;align-items:center;gap:6px!important;color:var(--text)!important;font-weight:500!important}
+.note{font-size:11.5px;color:var(--muted)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+@media(max-width:760px){.grid,form.rep{grid-template-columns:1fr}.wrap{padding:16px 12px}}
+</style>
+<link rel="stylesheet" href="/css/crm-brand.css?v=20261118-logo">
+<script src="/js/crm-brand.js?v=20261118-logo" defer></script>
+</head>
+<body class="jaws-app" data-page="Sales_Materials">
+<header class="header">
+  <strong>JAWSAI911 Sales Materials</strong>
+  <div><a href="/dashboard.html">← Sales Hub</a></div>
+</header>
+<main class="wrap">
+  <h1>Sales materials</h1>
+  <p class="intro">Brochures and playbooks for the products we sell. Brochures marked Shareable can be sent to prospects. Items marked Team only stay inside the hub.</p>
+  <p id="status" role="status" aria-live="polite">Loading materials…</p>
+  <div id="grid" class="grid"></div>
+</main>
+<script>
+(function(){
+  const FOCUS_OPTIONS = ['pool service companies','car dealerships','car salespeople','salons, spas and nail studios'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const statusEl = document.getElementById('status');
+  const grid = document.getElementById('grid');
+  let items = [];
+
+  function showHtml(win, html){
+    const url = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+    win.location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  async function openPrivate(item, fill){
+    const win = window.open('', '_blank');
+    if (!win) { statusEl.textContent = 'Allow pop-ups for this site to open materials.'; return; }
+    win.document.write('<p style="font:14px sans-serif;padding:24px">Opening ' + esc(item.title) + '…</p>');
+    try {
+      let html = String(item.html || '');
+      if (!html) throw new Error('That document is empty.');
+      html = html.replace('<head>', '<head><base href="' + location.origin + '/">');
+      if (fill) Object.keys(fill).forEach(k => { html = html.split('{{' + k + '}}').join(esc(fill[k])); });
+      showHtml(win, html);
+    } catch (err) {
+      win.close();
+      statusEl.textContent = err.message || 'Could not open that file.';
+    }
+  }
+
+  function repForm(item){
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('jaws_rep_card') || '{}'); } catch (_) { return {}; } })();
+    const name = saved.REP_NAME || localStorage.getItem('jawscrm_operator_name') || '';
+    const focus = saved.FOCUS_LIST || [];
+    return '<form class="rep" data-slug="' + esc(item.slug) + '">' +
+      '<label>Your name<input name="REP_NAME" required value="' + esc(name) + '"></label>' +
+      '<label>Phone<input name="REP_PHONE" type="tel" required value="' + esc(saved.REP_PHONE || '') + '"></label>' +
+      '<label>Your 15-min booking link<input name="BOOKING_LINK" type="url" required placeholder="https://calendly.com/…" value="' + esc(saved.BOOKING_LINK || '') + '"></label>' +
+      '<label>Territory<input name="TERRITORY" required placeholder="City or area" value="' + esc(saved.TERRITORY || '') + '"></label>' +
+      '<label>Start date (a Monday)<input name="START_DATE" type="date" required value="' + esc(saved.START_DATE_RAW || '') + '"></label>' +
+      '<span></span>' +
+      '<fieldset><legend>Products you lead with (pick 1–2)</legend>' + FOCUS_OPTIONS.map(f =>
+        '<label><input type="checkbox" name="FOCUS" value="' + esc(f) + '"' + (focus.indexOf(f) > -1 ? ' checked' : '') + '>' + esc(f) + '</label>').join('') + '</fieldset>' +
+      '<div class="actions" style="grid-column:1/-1"><button class="btn primary" type="submit">Build my copy</button><button class="btn" type="button" data-blank="' + esc(item.slug) + '">Open blank template</button><span class="note">Your copy opens in a new tab. Use Print to save it as a PDF.</span></div>' +
+      '</form>';
+  }
+
+  function render(){
+    grid.innerHTML = items.map(item => {
+      const isPrivate = !!item.html;
+      const tag = '<div class="tag">' + esc(item.product) + (isPrivate ? '<span class="lock">Team only</span>' : '<span class="lock">Shareable</span>') + '</div>';
+      let actions;
+      if (item.personalize) actions = repForm(item);
+      else if (isPrivate) actions = '<div class="actions"><button class="btn primary" type="button" data-open="' + esc(item.slug) + '">Open</button></div>';
+      else actions = '<div class="actions"><a class="btn primary" href="' + esc(item.url) + '" target="_blank" rel="noopener">Open</a><button class="btn" type="button" data-copy="' + esc(item.url) + '">Copy link for a prospect</button></div>';
+      return '<article class="card' + (item.personalize ? ' feature' : '') + '">' + tag + '<h2>' + esc(item.title) + '</h2><p>' + esc(item.description) + '</p>' + actions + '</article>';
+    }).join('');
+  }
+
+  grid.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    const find = s => items.find(i => i.slug === s);
+    if (t.dataset.open) openPrivate(find(t.dataset.open));
+    if (t.dataset.blank) openPrivate(find(t.dataset.blank));
+    if (t.dataset.copy) {
+      const link = new URL(t.dataset.copy, location.origin).href;
+      try { await navigator.clipboard.writeText(link); statusEl.textContent = 'Copied: ' + link; } catch (_) { statusEl.textContent = link; }
+    }
+  });
+
+  grid.addEventListener('submit', e => {
+    e.preventDefault();
+    const form = e.target; const fd = new FormData(form);
+    const focusList = fd.getAll('FOCUS');
+    if (!focusList.length) { statusEl.textContent = 'Pick at least one product you lead with.'; return; }
+    const raw = String(fd.get('START_DATE') || '');
+    const startText = raw ? new Date(raw + 'T12:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}) : '';
+    const fill = {
+      REP_NAME: String(fd.get('REP_NAME')).trim(),
+      REP_PHONE: String(fd.get('REP_PHONE')).trim(),
+      BOOKING_LINK: String(fd.get('BOOKING_LINK')).trim(),
+      TERRITORY: String(fd.get('TERRITORY')).trim(),
+      FOCUS: focusList.join(' and '),
+      START_DATE: startText
+    };
+    try { localStorage.setItem('jaws_rep_card', JSON.stringify(Object.assign({}, fill, {FOCUS_LIST: focusList, START_DATE_RAW: raw}))); } catch (_) {}
+    openPrivate(items.find(i => i.slug === form.dataset.slug), fill);
+  });
+
+  (async function load(){
+    try {
+      const client = await window.JAWSHubReady;
+      const {data, error} = await client.from('hub_sales_materials').select('slug,title,product,description,url,html,personalize,sort').order('sort');
+      if (error) throw error;
+      items = data || [];
+      statusEl.textContent = items.length ? '' : 'No materials yet.';
+      render();
+    } catch (err) {
+      statusEl.textContent = 'Could not load materials. Sign in again and reload.';
+    }
+  })();
+})();
+</script>
+</body>
+</html>
