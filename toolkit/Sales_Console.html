@@ -94,14 +94,14 @@
       </select>
     </div>
   </div>
-  <div class="banner">Main rep CRM. Solve 2 problems only: missed calls and unused photos. Open the lead, verify the demo, send outreach, then create proposal, invoice, receipt, and follow-up from the same screen.</div>
+  <div class="banner">Book a staff-led live demo, prepare the relevant tools, and track the next action from the same workspace.</div>
 
   <main class="wrap">
     <div class="status-msg" id="statusMsg">Loading...</div>
     <section class="hero">
       <div class="card">
-        <h1>One screen for leads, demos, and closeout.</h1>
-        <p>Pick the next lead, show how the SuperSite fixes missed calls and turns photo backlog into bookings, then log the outcome and move on.</p>
+        <h1>Leads, appointments, and live demos.</h1><p><a class="btn primary" id="demoDeskLink" href="Demo_Desk.html">Open Demo Desk &amp; delivery tools</a></p>
+        <p>Pick a lead, arrange a live walkthrough, and prepare a demonstration around the client’s needs.</p>
       </div>
       <div class="stats">
         <div class="stat"><strong id="statOpen">0</strong><span>OPEN LEADS</span></div>
@@ -153,7 +153,7 @@
             <option value="new">New</option>
             <option value="contacted">Contacted</option>
             <option value="warm">Warm</option>
-            <option value="booked">Booked</option>
+            
             <option value="showed">Showed</option>
             <option value="closed_won">Closed Won</option>
             <option value="closed_lost">Closed Lost</option>
@@ -176,7 +176,7 @@
     { id: 'no_answer', label: 'No Answer', stage: 'contacted' },
     { id: 'voicemail', label: 'Voicemail', stage: 'contacted' },
     { id: 'spoke', label: 'Spoke', stage: 'warm' },
-    { id: 'scheduled', label: 'Booked', stage: 'booked' },
+    
     { id: 'not_interested', label: 'Not Interested', stage: 'closed_lost' },
     { id: 'won', label: 'Closed Won', stage: 'closed_won' }
   ];
@@ -390,32 +390,10 @@
     }
   }
   function composeSmartSiteText(lead) {
-    const demoUrl = personalizedDemoUrl(lead);
-    const proof = googleProofData(lead);
-    const workspace = outreachWorkspaceData(lead);
-    const name = businessDisplayName(lead);
-    const reviewLine = [proof.rating, proof.review_count].filter(Boolean).join(' · ');
-    if (workspace.sms_copy) return workspace.sms_copy;
-    const bits = [
-      'Hey, this is ' + (operatorName || 'Bryan') + ' with JAWSAI.',
-      'I put together a quick Smart Site demo for ' + name + ' so you can see how this could look live.',
-      reviewLine ? 'I also pulled your Google proof: ' + reviewLine + '.' : null
-    ];
-    if (demoUrl) bits.push('Here is the link: ' + demoUrl);
-    return bits.filter(Boolean).join(' ');
+    return 'Hi, this is ' + (operatorName || 'the JAWSAI911 team') + '. Could we arrange a live Zoom walkthrough for ' + businessDisplayName(lead) + '? We can focus on the workflow you want to improve. What day and time works for you?';
   }
   function composeSmartSiteEmail(lead) {
-    const name = businessDisplayName(lead);
-    const demoUrl = personalizedDemoUrl(lead);
-    const subject = 'Smart Site Demo for ' + name;
-    const body = [
-      'Hey, this is ' + (operatorName || 'Bryan') + ' with JAWSAI.',
-      '',
-      'I put together a quick Smart Site demo for ' + name + ' so you can see how this could look live.',
-      demoUrl ? '' : null,
-      demoUrl ? 'Demo link: ' + demoUrl : null
-    ].filter(Boolean).join('\n');
-    return { subject, body };
+    return {subject: 'Live JAWSAI911 walkthrough for ' + businessDisplayName(lead), body: composeSmartSiteText(lead)};
   }
   async function copyToClipboard(text, successMessage) {
     try {
@@ -633,6 +611,7 @@
       return;
     }
     document.getElementById('nextMeta').textContent = 'Current lead: ' + (lead.full_name || lead.company || 'Unnamed Lead');
+    document.getElementById('demoDeskLink').href = 'Demo_Desk.html?client_id=' + encodeURIComponent(currentClientId || '') + '&lead_id=' + encodeURIComponent(lead.id);
     container.className = 'lead-card';
     const demo = smartSiteData(lead);
     const proof = googleProofData(lead);
@@ -660,12 +639,13 @@
       }).join('') + '</div>'
       : '<div class="detail-meta" style="margin-top:10px">No review quotes saved yet.</div>';
     const smartSiteBlock = demo.url
-      ? '<div class="smartsite-box"><strong>SuperSite</strong><div class="pipe-meta">' + escapeHtml(demo.name || 'Demo') + ' · ' + escapeHtml(demo.status || 'draft') + '<br>' + escapeHtml(demoUrl) + '</div><div class="action-row" style="margin-top:10px"><a class="btn" href="' + escapeHtml(demoUrl) + '" target="_blank" rel="noopener">Open Demo</a><button class="btn" type="button" onclick="copyCurrentLeadDemoLink()">Copy Demo Link</button><button class="btn" type="button" onclick="textCurrentLeadDemo()">Text Demo</button><button class="btn" type="button" onclick="emailCurrentLeadDemo()">Email Demo</button><a class="btn navy" href="Telegram_Grok_Console.html?client_id=' + encodeURIComponent(currentClientId || '') + '&lead_id=' + encodeURIComponent(lead.id) + '">Telegram + Grok</a></div></div>'
+      ? '<div class="smartsite-box"><strong>SuperSite</strong><div class="pipe-meta">' + escapeHtml(demo.name || 'Demo') + ' · ' + escapeHtml(demo.status || 'draft') + '<br>' + escapeHtml(demoUrl) + '</div><div class="action-row" style="margin-top:10px"><a class="btn" href="' + escapeHtml(demoUrl) + '" target="_blank" rel="noopener">Open Demo</a><button class="btn" type="button" onclick="copyCurrentLeadDemoLink()">Copy demo invitation</button><button class="btn" type="button" onclick="textCurrentLeadDemo()">Text invitation</button><button class="btn" type="button" onclick="emailCurrentLeadDemo()">Email invitation</button><a class="btn navy" href="Telegram_Grok_Console.html?client_id=' + encodeURIComponent(currentClientId || '') + '&lead_id=' + encodeURIComponent(lead.id) + '">Telegram + Grok</a></div></div>'
       : '<div class="smartsite-box"><strong>SuperSite</strong><div class="pipe-meta">No demo linked yet. Open Lead Detail to add one.</div></div>';
     container.innerHTML = '<h3>' + escapeHtml(lead.full_name || lead.company || 'Unnamed Lead') + '</h3>' +
       '<div class="lead-meta">' + escapeHtml(lead.phone || 'No phone') + ' · ' + escapeHtml(lead.city || 'No city') + ', ' + escapeHtml(lead.state || 'FL') + '</div>' +
       '<div class="action-row">' +
-      '<a class="btn primary" href="' + escapeHtml(telHref(lead.phone)) + '">Call</a>' +
+      '<a class="btn primary" href="Demo_Desk.html?client_id=' + encodeURIComponent(currentClientId || '') + '&lead_id=' + encodeURIComponent(lead.id) + '">Arrange live demo</a>' +
+      '<a class="btn" href="' + escapeHtml(telHref(lead.phone)) + '">Call</a>' +
       '<a class="btn" href="' + escapeHtml(smsHref(lead.phone)) + '">Text</a>' +
       '<a class="btn" href="' + escapeHtml(detailUrl) + '">Open Lead Record</a>' +
       '<a class="btn" href="' + escapeHtml(invoiceUrl) + '">Invoice</a>' +
@@ -688,7 +668,7 @@
   function renderTasks() {
     const container = document.getElementById('taskContainer');
     if (!tasks.length) {
-      container.innerHTML = '<div class="queue-empty">No open crm_tasks yet.</div>';
+      container.innerHTML = '<div class="queue-empty">No open follow-ups yet.</div>';
       return;
     }
     container.innerHTML = '';
@@ -729,9 +709,7 @@
       ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
       : selectedOutcome === 'spoke'
         ? new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
-        : selectedOutcome === 'scheduled'
-          ? new Date().toISOString()
-          : null;
+        : null;
 
     try {
       await window.JAWSCRM.logCrmCall(supabaseClient, {
@@ -763,36 +741,11 @@
   }
 
   async function copyCurrentLeadDemoLink() {
-    const lead = selectedLead();
-    const demoUrl = personalizedDemoUrl(lead);
-    if (!demoUrl) {
-      statusMsg('No Smart Site demo is linked to this lead yet.');
-      return;
-    }
-    await copyToClipboard(demoUrl, 'Demo link copied.');
+    const lead = selectedLead(); if (!lead) return;
+    await copyToClipboard(composeSmartSiteText(lead), 'Appointment request copied.');
   }
-
-  function textCurrentLeadDemo() {
-    const lead = selectedLead();
-    if (!lead) return;
-    const demoUrl = personalizedDemoUrl(lead);
-    if (!demoUrl) {
-      statusMsg('No Smart Site demo is linked to this lead yet.');
-      return;
-    }
-    openSmartSiteTextDraft(lead);
-  }
-
-  function emailCurrentLeadDemo() {
-    const lead = selectedLead();
-    if (!lead) return;
-    const demoUrl = personalizedDemoUrl(lead);
-    if (!demoUrl) {
-      statusMsg('No Smart Site demo is linked to this lead yet.');
-      return;
-    }
-    openSmartSiteEmailDraft(lead);
-  }
+  function textCurrentLeadDemo() { const lead = selectedLead(); if (lead) openSmartSiteTextDraft(lead); }
+  function emailCurrentLeadDemo() { const lead = selectedLead(); if (lead) openSmartSiteEmailDraft(lead); }
 
   document.getElementById('clientSelect').addEventListener('change', async function (event) {
     const option = event.target.selectedOptions[0];
